@@ -1,0 +1,987 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>جدولي الأسبوعي</title>
+<meta name="description" content="جدولي الأسبوعي: جدول بالساعات وعادات ومال، يعمل دون إنترنت">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جدولي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<style>
+/* Layout: one calm column. Header with today, view tabs, then day list / week grid / habits. */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --ink: #15211e;
+  --muted: #5d6e69;
+  --line: #d9e2df;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8f0ec;
+  --today: #fff2cf;
+  --neg: #b42318;
+  --font: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1816;
+    --surface: #17231f;
+    --ink: #e6f0ed;
+    --muted: #9bb0aa;
+    --line: #2a3b36;
+    --accent: #3cc2b3;
+    --accent-ink: #06201c;
+    --accent-soft: #1b3b36;
+    --today: #3a3217;
+  --neg: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1816;
+  --surface: #17231f;
+  --ink: #e6f0ed;
+  --muted: #9bb0aa;
+  --line: #2a3b36;
+  --accent: #3cc2b3;
+  --accent-ink: #06201c;
+  --accent-soft: #1b3b36;
+  --today: #3a3217;
+  --neg: #ff8a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
+h1 { font-size: 1.7rem; margin: 0; font-weight: 700; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 0.95rem; }
+.status { color: var(--muted); font-size: 0.85rem; min-height: 1.3em; }
+.tabs { display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: fit-content; max-width: 100%; }
+.tabs button { font: inherit; border: 0; background: transparent; color: var(--muted); padding: 8px 16px; border-radius: 7px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 500; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.chips button { font: inherit; flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.chips button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+.chips button.is-today::after { content: " •"; color: var(--accent); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.row { display: grid; grid-template-columns: 64px 1fr; align-items: center; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.time { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; font-size: 0.9rem; direction: ltr; }
+input.cell, input.hname { font: inherit; color: var(--ink); background: transparent; border: 0; width: 100%; padding: 12px 10px; min-width: 0; }
+input.cell::placeholder { color: transparent; }
+input.cell:focus { background: var(--accent-soft); }
+.panel .row:hover input.cell:placeholder-shown { background: color-mix(in srgb, var(--accent-soft) 40%, transparent); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 860px; }
+th, td { border-bottom: 1px solid var(--line); border-inline-start: 1px solid var(--line); padding: 0; }
+th { background: var(--accent-soft); color: var(--accent); font-weight: 500; padding: 10px 6px; font-size: 0.95rem; }
+th.is-today { background: var(--accent); color: var(--accent-ink); }
+td.time { padding: 0 6px; width: 64px; position: sticky; inset-inline-start: 0; background: var(--surface); z-index: 1; }
+td.is-today { background: var(--today); }
+td input.cell { padding: 9px 8px; font-size: 0.9rem; }
+.habit { display: grid; grid-template-columns: minmax(110px, 1.3fr) 84px repeat(7, minmax(34px, 1fr)) 46px 40px; align-items: center; border-bottom: 1px solid var(--line); }
+.habit:last-child { border-bottom: 0; }
+.habit.head { background: var(--accent-soft); color: var(--accent); font-size: 0.85rem; font-weight: 500; text-align: center; }
+.habit.head div { padding: 10px 2px; }
+.habit .chk { display: grid; place-items: center; padding: 8px 0; }
+.habit input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; margin: 0; }
+.habit .total { text-align: center; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.habit-wrap { overflow-x: auto; }
+.habit-inner { min-width: 700px; }
+.hbadge { display: block; margin: 6px 10px 0; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; font-weight: 500; width: fit-content; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td .hbadge { margin: 4px 6px 0; font-size: 0.75rem; max-width: calc(100% - 12px); }
+select.htime { font: inherit; font-size: 0.85rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px; margin: 0 4px; width: calc(100% - 8px); direction: ltr; }
+.habit .del { font: inherit; font-size: 1.2rem; line-height: 1; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 8px; border-radius: 6px; }
+.habit .del:hover { color: var(--ink); background: var(--accent-soft); }
+.add-habit { display: block; width: 100%; font: inherit; font-weight: 500; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--accent); padding: 14px; cursor: pointer; }
+.add-habit:hover { background: var(--accent-soft); }
+.add-habit:disabled { color: var(--muted); cursor: default; background: transparent; }
+.hint { color: var(--muted); font-size: 0.88rem; margin: 0; }
+.cur { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--muted); font-size: 0.9rem; }
+.cur input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; width: 90px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.sl { color: var(--muted); font-size: 0.85rem; }
+.sv { font-size: 1.25rem; font-weight: 700; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+table.money { min-width: 420px; }
+.money td.dname { padding: 0 10px; font-weight: 500; white-space: nowrap; }
+.money td.bal { padding: 0 10px; text-align: center; font-weight: 700; direction: ltr; font-variant-numeric: tabular-nums; color: var(--accent); }
+.money input.num { text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+.money input.num::placeholder { color: var(--muted); opacity: 0.5; }
+.money tfoot td { background: var(--accent-soft); font-weight: 700; padding: 10px; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+.money tfoot td:first-child { direction: rtl; }
+.neg { color: var(--neg) !important; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; width: 100%; font: inherit; text-align: start; color: var(--ink); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px; cursor: pointer; }
+.banner .bl { font-weight: 500; }
+.banner .bs { color: var(--muted); font-size: 0.85rem; }
+.banner .bv { font-size: 1.5rem; font-weight: 700; color: var(--accent); direction: ltr; font-variant-numeric: tabular-nums; }
+.hist-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 10px; }
+.btn { font: inherit; font-weight: 500; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); padding: 10px 16px; border-radius: 10px; cursor: pointer; }
+.loading input, .loading select, .loading .btn, .loading .add-habit, .loading .del { pointer-events: none; opacity: 0.55; }
+select.htime.need { border-color: var(--neg); box-shadow: 0 0 0 2px var(--neg); }
+.need-hint { color: var(--neg); font-weight: 500; }
+.save-msg { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); font-weight: 500; }
+.save-msg.warn { background: transparent; color: var(--neg); border-color: var(--neg); }
+.btn.ghost { background: transparent; color: var(--neg); border-color: var(--neg); }
+.savebox { display: flex; align-items: center; gap: 10px; }
+.btn.small { padding: 6px 18px; }
+.hist-title { font-weight: 700; margin: 18px 0 8px; }
+.hist td { padding: 10px; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+.hist td.hd { direction: rtl; text-align: start; white-space: nowrap; font-weight: 500; }
+.hist .hdel { font: inherit; font-size: 1.2rem; line-height: 1; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.hist .hdel:hover { color: var(--ink); background: var(--accent-soft); }
+@media (max-width: 520px) { h1 { font-size: 1.4rem; } .tabs button { padding: 8px 12px; } }
+.dl { display: none; font-size: 0.75rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .habit-inner { min-width: 0; }
+  .habit.head { display: none; }
+  .habit { grid-template-columns: repeat(7, 1fr); padding: 6px 0; }
+  .habit > .hname { grid-column: 1 / 4; grid-row: 1; }
+  .habit > .htime { grid-column: 4 / 6; grid-row: 1; }
+  .habit > .total { grid-column: 6; grid-row: 1; }
+  .habit > .del { grid-column: 7; grid-row: 1; }
+  .habit > .chk { grid-row: 2; padding: 6px 0 2px; gap: 2px; }
+  .dl { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) { .tabs button, .chips button { transition: background 0.15s, color 0.15s; } }
+</style>
+
+<main class="wrap" dir="rtl" lang="ar">
+  <header>
+    <div>
+      <h1>جدولي الأسبوعي</h1>
+      <div class="sub" id="todayLine"></div>
+    </div>
+    <div class="savebox"><button type="button" class="btn small" id="saveBtn">حفظ</button><div class="status" id="status" role="status"></div></div>
+  </header>
+
+  <button type="button" class="banner" id="banner" aria-label="صافي دخل هذا الأسبوع، افتح تبويب المال">
+    <span><span class="bl">صافي دخل هذا الأسبوع</span><br><span class="bs" id="bSub"></span></span>
+    <span class="bv" id="bBal"></span>
+  </button>
+
+  <p class="save-msg" id="smsg" role="status" hidden></p>
+
+  <div class="tabs" role="tablist" aria-label="طريقة العرض">
+    <button role="tab" id="tab-day" aria-selected="true" data-view="day">اليوم</button>
+    <button role="tab" id="tab-week" aria-selected="false" data-view="week">الأسبوع</button>
+    <button role="tab" id="tab-habits" aria-selected="false" data-view="habits">العادات</button>
+    <button role="tab" id="tab-money" aria-selected="false" data-view="money">المال</button>
+  </div>
+
+  <section id="view-day" aria-labelledby="tab-day">
+    <div class="chips" id="chips" role="group" aria-label="اختيار اليوم"></div>
+    <div class="panel" id="dayList" style="margin-top:12px"></div>
+  </section>
+
+  <section id="view-week" hidden aria-labelledby="tab-week">
+    <div class="panel scroll"><table id="weekTable"></table></div>
+  </section>
+
+  <section id="view-habits" hidden aria-labelledby="tab-habits">
+    <p class="hint need-hint" id="hhint" hidden>اختر وقتاً للعادات المحاطة بالأحمر، فلن تنتقل إلى «اليوم» و«الأسبوع» قبل ذلك.</p>
+    <div class="panel habit-wrap"><div class="habit-inner" id="habits"></div></div>
+    <p class="hint" id="hdiag"></p>
+    <button type="button" class="btn ghost" id="resetBtn">إعادة تعيين العادات</button>
+  </section>
+
+  <section id="view-money" hidden aria-labelledby="tab-money">
+    <div id="money"></div>
+  </section>
+
+  <p class="hint" data-v="15">اكتب في أي خانة وسيُحفظ تلقائياً. في تبويب «العادات» اختر وقت العادة وعلّم أيامها ثم اضغط «حفظ» أعلى الصفحة، فتظهر في «اليوم» و«الأسبوع» عند ذلك الوقت. لتغيير ذلك عدّل العادة واضغط «حفظ» مرة أخرى. بياناتك محفوظة على هذا الهاتف فقط. (تطبيق مستقل)</p>
+</main>
+
+<script>
+(function () {
+  document.documentElement.setAttribute("dir", "rtl");
+  document.documentElement.setAttribute("lang", "ar");
+
+  var DAYS = ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+  var HOURS = [];
+  for (var h = 6; h <= 22; h++) HOURS.push((h < 10 ? "0" : "") + h + ":00");
+  var TODAY = (new Date().getDay() + 1) % 7; // السبت = 0
+  var LS_KEY = "weekly-planner-v1";
+
+  function defaults() {
+    return {
+      cells: {},
+      habits: {},
+      names: ["رياضة", "قراءة", "نوم مبكر", "تعلم sc50", "Free fire", "قرئان"],
+      money: {},
+      htimes: {},
+      hreset: 0,
+      applied: [],
+      history: [],
+      currency: "دج"
+    };
+  }
+  var state = defaults();
+  var selectedDay = TODAY;
+  var ref = null;
+  var saveTimer = null;
+  var saving = false;
+  var dirty = false;
+  var statusEl = document.getElementById("status");
+
+  function setStatus(t) { statusEl.textContent = t; }
+
+  function normalize(d) {
+    var base = defaults();
+    if (!d || typeof d !== "object") return base;
+    return {
+      cells: d.cells && typeof d.cells === "object" ? d.cells : {},
+      habits: d.habits && typeof d.habits === "object" ? d.habits : {},
+      names: Array.isArray(d.names) && d.names.length >= 1 && d.names.length <= 20 ? d.names.map(String) : base.names,
+      money: d.money && typeof d.money === "object" ? d.money : {},
+      htimes: d.htimes && typeof d.htimes === "object" ? d.htimes : {},
+      hreset: typeof d.hreset === "number" ? d.hreset : 0,
+      applied: Array.isArray(d.applied) ? d.applied.filter(function (a) { return a && typeof a.name === "string" && typeof a.time === "string" && Array.isArray(a.days); }) : [],
+      history: Array.isArray(d.history) ? d.history.filter(function (h) { return h && typeof h === "object"; }).slice(-104) : [],
+      currency: typeof d.currency === "string" && d.currency ? d.currency : base.currency
+    };
+  }
+
+  // one-time clean start of the habits table: ticks and times only, habit names stay
+  function migrate() {
+    if (state.hreset >= 1) return false;
+    state.habits = {};
+    state.htimes = {};
+    state.hreset = 1;
+    state.applied = [];
+    return true;
+  }
+
+  function lsRead() {
+    try { var s = localStorage.getItem(LS_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  }
+  function lsWrite() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function scheduleSave() {
+    dirty = true;
+    setStatus("جارٍ الحفظ…");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 700);
+  }
+  async function flush() {
+    if (saving) { saveTimer = setTimeout(flush, 400); return; }
+    dirty = false;
+    if (!ref) { lsWrite(); setStatus("محفوظ على هذا الجهاز"); return; }
+    saving = true;
+    try {
+      await Promise.race([
+        ref.set(JSON.parse(JSON.stringify(state))),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 8000); })
+      ]);
+      setStatus("تم الحفظ");
+    } catch (e) {
+      lsWrite();
+      setStatus("تعذّر الحفظ في حسابك، حُفظ على هذا الجهاز");
+    }
+    saving = false;
+    if (dirty) { saveTimer = setTimeout(flush, 300); }
+  }
+
+  function sync(key, source) {
+    var list = document.querySelectorAll('input[data-k="' + key + '"]');
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] !== source) list[i].value = state.cells[key] || "";
+    }
+  }
+
+  function makeCell(day, time) {
+    var key = day + "|" + time;
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.className = "cell";
+    inp.id = "c-" + day + "-" + time.slice(0, 2) + "-" + Math.random().toString(36).slice(2, 6);
+    inp.setAttribute("data-k", key);
+    inp.setAttribute("aria-label", DAYS[day] + " " + time);
+    inp.placeholder = " ";
+    inp.value = state.cells[key] || "";
+    inp.addEventListener("input", function () {
+      var v = inp.value;
+      if (v) state.cells[key] = v; else delete state.cells[key];
+      sync(key, inp);
+      scheduleSave();
+    });
+    var wrap = document.createElement("div");
+    habitsAt(day, time).forEach(function (h) {
+      var b = document.createElement("span");
+      b.className = "hbadge";
+      b.textContent = (h.done ? "✓ " : "○ ") + h.name;
+      wrap.appendChild(b);
+    });
+    wrap.appendChild(inp);
+    return wrap;
+  }
+
+  function habitsAt(day, time) {
+    var r = [];
+    state.applied.forEach(function (a) {
+      if (a.time === time && a.days.indexOf(day) >= 0) r.push({ name: a.name, done: true });
+    });
+    return r;
+  }
+  // copy the habits table (time + ticked days) into the day/week schedule
+  function applyHabits() {
+    syncHabitsFromDom();
+    var list = [], missing = [];
+    state.names.forEach(function (n, hi) {
+      var days = [];
+      for (var d = 0; d < 7; d++) if (state.habits[hi + "|" + d]) days.push(d);
+      if (!days.length) return;
+      if (!state.htimes[hi]) { missing.push(n.trim() || "عادة"); return; }
+      list.push({ name: n.trim() || "عادة", time: state.htimes[hi], days: days });
+    });
+    state.applied = list;
+    refreshSchedule();
+    return { count: list.length, missing: missing };
+  }
+  function refreshSchedule() { renderDay(); renderWeek(); }
+
+  function renderChips() {
+    var box = document.getElementById("chips");
+    box.textContent = "";
+    DAYS.forEach(function (name, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = name;
+      b.setAttribute("aria-pressed", i === selectedDay ? "true" : "false");
+      if (i === TODAY) b.classList.add("is-today");
+      b.addEventListener("click", function () { selectedDay = i; renderChips(); renderDay(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderDay() {
+    var box = document.getElementById("dayList");
+    box.textContent = "";
+    HOURS.forEach(function (t) {
+      var row = document.createElement("div");
+      row.className = "row";
+      var tm = document.createElement("div");
+      tm.className = "time";
+      tm.textContent = t;
+      row.appendChild(tm);
+      row.appendChild(makeCell(selectedDay, t));
+      box.appendChild(row);
+    });
+  }
+
+  function renderWeek() {
+    var tbl = document.getElementById("weekTable");
+    tbl.textContent = "";
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    var corner = document.createElement("th");
+    corner.textContent = "الوقت";
+    hr.appendChild(corner);
+    DAYS.forEach(function (n, i) {
+      var th = document.createElement("th");
+      th.textContent = n;
+      if (i === TODAY) th.className = "is-today";
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    tbl.appendChild(thead);
+    var tb = document.createElement("tbody");
+    HOURS.forEach(function (t) {
+      var tr = document.createElement("tr");
+      var td0 = document.createElement("td");
+      td0.className = "time";
+      td0.textContent = t;
+      tr.appendChild(td0);
+      DAYS.forEach(function (n, i) {
+        var td = document.createElement("td");
+        if (i === TODAY) td.className = "is-today";
+        td.appendChild(makeCell(i, t));
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+  }
+
+  function renderHabits() {
+    var box = document.getElementById("habits");
+    box.textContent = "";
+    var head = document.createElement("div");
+    head.className = "habit head";
+    var first = document.createElement("div");
+    first.textContent = "العادة";
+    head.appendChild(first);
+    var tcol = document.createElement("div");
+    tcol.textContent = "الوقت";
+    head.appendChild(tcol);
+    DAYS.forEach(function (n) {
+      var d = document.createElement("div");
+      d.textContent = n.replace("ال", "");
+      head.appendChild(d);
+    });
+    var tot = document.createElement("div");
+    tot.textContent = "المجموع";
+    head.appendChild(tot);
+    head.appendChild(document.createElement("div"));
+    box.appendChild(head);
+
+    state.names.forEach(function (name, hi) {
+      var row = document.createElement("div");
+      row.className = "habit";
+      var nm = document.createElement("input");
+      nm.type = "text";
+      nm.className = "hname";
+      nm.id = "hn-" + hi;
+      nm.value = name;
+      nm.setAttribute("aria-label", "اسم العادة");
+      nm.addEventListener("input", function () { state.names[hi] = nm.value; refreshSchedule(); scheduleSave(); });
+      row.appendChild(nm);
+      var sel = document.createElement("select");
+      sel.className = "htime";
+      sel.setAttribute("aria-label", "وقت العادة");
+      var o0 = document.createElement("option");
+      o0.value = "";
+      o0.textContent = "اختر";
+      sel.appendChild(o0);
+      HOURS.forEach(function (t) {
+        var o = document.createElement("option");
+        o.value = t;
+        o.textContent = t;
+        sel.appendChild(o);
+      });
+      sel.value = state.htimes[hi] || "";
+      ["input", "blur", "click"].forEach(function (ev) { sel.addEventListener(ev, function () { setTimeout(syncHabitsFromDom, 50); }); });
+      sel.addEventListener("change", function () {
+        if (sel.value) state.htimes[hi] = sel.value; else delete state.htimes[hi];
+        updateNeeds();
+        refreshSchedule();
+        scheduleSave();
+      });
+      row.appendChild(sel);
+      var total = document.createElement("div");
+      total.className = "total";
+      function count() {
+        var c = 0;
+        for (var d = 0; d < 7; d++) if (state.habits[hi + "|" + d]) c++;
+        total.textContent = c + "/7";
+      }
+      DAYS.forEach(function (dn, d) {
+        var wrap = document.createElement("div");
+        wrap.className = "chk";
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.id = "hc-" + hi + "-" + d;
+        cb.checked = !!state.habits[hi + "|" + d];
+        cb.setAttribute("aria-label", name + " " + dn);
+        cb.addEventListener("change", function () {
+          if (cb.checked) state.habits[hi + "|" + d] = true; else delete state.habits[hi + "|" + d];
+          count();
+          updateNeeds();
+          refreshSchedule();
+          scheduleSave();
+        });
+        wrap.appendChild(cb);
+        var dl = document.createElement("span");
+        dl.className = "dl";
+        dl.textContent = dn.replace("ال", "");
+        wrap.appendChild(dl);
+        row.appendChild(wrap);
+      });
+      row.appendChild(total);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "×";
+      del.setAttribute("aria-label", "حذف العادة");
+      del.disabled = state.names.length <= 1;
+      del.addEventListener("click", function () { removeHabit(hi); });
+      row.appendChild(del);
+      count();
+      box.appendChild(row);
+    });
+
+    var add = document.createElement("button");
+    add.type = "button";
+    add.id = "addHabit";
+    add.className = "add-habit";
+    add.textContent = state.names.length >= 20 ? "وصلت إلى الحد الأقصى (20 عادة)" : "+ إضافة عادة";
+    add.disabled = state.names.length >= 20;
+    add.addEventListener("click", addHabit);
+    box.appendChild(add);
+    updateNeeds();
+  }
+
+  function syncHabitsFromDom() {
+    var changed = false;
+    var sels = document.querySelectorAll("select.htime");
+    for (var i = 0; i < sels.length; i++) {
+      if (i >= state.names.length) break;
+      var v = sels[i].value || "", cur = state.htimes[i] || "";
+      if (v !== cur) { if (v) state.htimes[i] = v; else delete state.htimes[i]; changed = true; }
+    }
+    var cbs = document.querySelectorAll('#habits input[type=checkbox]');
+    for (var j = 0; j < cbs.length; j++) {
+      var p = cbs[j].id.split("-");
+      if (p.length !== 3) continue;
+      var key = p[1] + "|" + p[2];
+      if (cbs[j].checked !== !!state.habits[key]) {
+        if (cbs[j].checked) state.habits[key] = true; else delete state.habits[key];
+        changed = true;
+      }
+    }
+    var rows = document.querySelectorAll("#habits .habit:not(.head)");
+    for (var r = 0; r < rows.length; r++) {
+      var tot = rows[r].querySelector(".total");
+      if (!tot) continue;
+      var c = 0;
+      var boxes = rows[r].querySelectorAll("input[type=checkbox]");
+      for (var k = 0; k < boxes.length; k++) if (boxes[k].checked) c++;
+      if (tot.textContent !== c + "/7") tot.textContent = c + "/7";
+    }
+    if (changed) { updateNeeds(); scheduleSave(); }
+    return changed;
+  }
+  setInterval(function () { if (!document.querySelector(".wrap.loading")) syncHabitsFromDom(); }, 400);
+
+  function updateNeeds() {
+    var sels = document.querySelectorAll("select.htime"), any = false;
+    state.names.forEach(function (n, hi) {
+      var ticked = false;
+      for (var d = 0; d < 7; d++) if (state.habits[hi + "|" + d]) ticked = true;
+      var need = ticked && !state.htimes[hi];
+      if (need) any = true;
+      if (sels[hi]) sels[hi].classList.toggle("need", need);
+    });
+    var h = document.getElementById("hhint");
+    if (h) h.hidden = !any;
+    var ticks = 0, timed = 0, shown = 0;
+    state.names.forEach(function (n, hi) {
+      if (state.htimes[hi]) timed++;
+      for (var d = 0; d < 7; d++) if (state.habits[hi + "|" + d]) { ticks++; if (state.htimes[hi]) shown++; }
+    });
+    var dg = document.getElementById("hdiag");
+    if (dg) dg.textContent = "عادات: " + state.names.length + " · علامات: " + ticks + " · عادات لها وقت: " + timed + " · جاهزة للانتقال: " + shown + " · ظاهرة الآن في الجدول: " + state.applied.length;
+  }
+
+  function addHabit() {
+    if (state.names.length >= 20) return;
+    state.names.push("عادة جديدة");
+    scheduleSave();
+    renderHabits();
+    var inp = document.getElementById("hn-" + (state.names.length - 1));
+    if (inp) { inp.focus(); inp.select(); }
+  }
+
+  function removeHabit(hi) {
+    if (state.names.length <= 1) return;
+    var gone = (state.names[hi] || "").trim();
+    state.applied = state.applied.filter(function (a) { return a.name !== gone; });
+    state.names.splice(hi, 1);
+    var next = {};
+    Object.keys(state.habits).forEach(function (k) {
+      var p = k.split("|");
+      var i = parseInt(p[0], 10);
+      if (i < hi) next[k] = true;
+      else if (i > hi) next[(i - 1) + "|" + p[1]] = true;
+    });
+    state.habits = next;
+    var nt = {};
+    Object.keys(state.htimes).forEach(function (k) {
+      var i = parseInt(k, 10);
+      if (i < hi) nt[k] = state.htimes[k];
+      else if (i > hi) nt[String(i - 1)] = state.htimes[k];
+    });
+    state.htimes = nt;
+    scheduleSave();
+    renderHabits();
+    refreshSchedule();
+  }
+
+  function digitVal(ch) {
+    var cp = ch.codePointAt(0), z = cp;
+    while (z > 0 && /\p{Nd}/u.test(String.fromCodePoint(z - 1))) z--;
+    return (cp - z) % 10;
+  }
+  function num(v) {
+    if (v == null || v === "") return 0;
+    var s = String(v);
+    try { s = s.normalize("NFKC"); } catch (e) {}
+    try { s = s.replace(/\p{Nd}/gu, function (c) { return String(digitVal(c)); }); } catch (e) {}
+    s = s
+      .replace(/[\u066B]/g, ".")
+      .replace(/[\u2212\u2013\u2014]/g, "-")
+      .replace(/[^0-9.\-]/g, "");
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+  function bad(v) {
+    if (v == null || String(v).trim() === "") return false;
+    var t = String(v);
+    try { t = t.normalize("NFKC"); } catch (e) {}
+    return !/\d/u.test(t.replace(/\p{Nd}/gu, "0"));
+  }
+  function fmt(n) {
+    return (Math.round(n * 100) / 100).toLocaleString("en-US");
+  }
+  function setNum(id, n, withCur) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = fmt(n) + (withCur ? " " + state.currency : "");
+    if (n < 0) el.classList.add("neg"); else el.classList.remove("neg");
+  }
+  function updateMoney() {
+    var tIn = 0, tOut = 0;
+    for (var d = 0; d < 7; d++) {
+      var ia = document.getElementById("m-" + d + "-in");
+      var ib = document.getElementById("m-" + d + "-out");
+      var va = ia ? ia.value : state.money[d + "|in"];
+      var vb = ib ? ib.value : state.money[d + "|out"];
+      if (ia) { if (va) state.money[d + "|in"] = va; else delete state.money[d + "|in"]; ia.style.color = bad(va) ? "var(--neg)" : ""; }
+      if (ib) { if (vb) state.money[d + "|out"] = vb; else delete state.money[d + "|out"]; ib.style.color = bad(vb) ? "var(--neg)" : ""; }
+      var a = num(va);
+      var b = num(vb);
+      tIn += a; tOut += b;
+      setNum("bal-" + d, a - b, false);
+    }
+    setNum("tIn", tIn, false);
+    setNum("tOut", tOut, false);
+    setNum("tBal", tIn - tOut, false);
+    setNum("wIn", tIn, true);
+    setNum("wOut", tOut, true);
+    setNum("wBal", tIn - tOut, true);
+    setNum("bBal", tIn - tOut, true);
+    var sub = document.getElementById("bSub");
+    if (sub) {
+      var last = state.history[state.history.length - 1];
+      sub.textContent = "دخل " + fmt(tIn) + " · مصروف " + fmt(tOut) +
+        (last ? " · الأسبوع الماضي: " + fmt(num(last.net)) + " " + state.currency : "");
+    }
+  }
+  function closeWeek() {
+    var tIn = 0, tOut = 0;
+    for (var d = 0; d < 7; d++) { tIn += num(state.money[d + "|in"]); tOut += num(state.money[d + "|out"]); }
+    if (!tIn && !tOut) { setStatus("لا توجد أرقام لحفظها"); return; }
+    state.history.push({ date: new Date().toISOString().slice(0, 10), inc: tIn, out: tOut, net: tIn - tOut });
+    if (state.history.length > 104) state.history.shift();
+    for (var k = 0; k < 7; k++) { delete state.money[k + "|in"]; delete state.money[k + "|out"]; }
+    renderMoney();
+    scheduleSave();
+  }
+  function histLabel(iso) {
+    try {
+      return "حتى " + new Date(iso + "T00:00:00").toLocaleDateString("ar-DZ-u-nu-latn", { day: "numeric", month: "long" });
+    } catch (e) { return String(iso); }
+  }
+  function moneyInput(d, kind) {
+    var key = d + "|" + kind;
+    var inp = document.createElement("input");
+    inp.type = "text";
+    inp.setAttribute("inputmode", "decimal");
+    inp.className = "cell num";
+    inp.id = "m-" + d + "-" + kind;
+    inp.placeholder = "0";
+    inp.value = state.money[key] || "";
+    inp.setAttribute("aria-label", (kind === "in" ? "الدخل " : "المصروف ") + DAYS[d]);
+    var onChange = function () {
+      if (inp.value) state.money[key] = inp.value; else delete state.money[key];
+      updateMoney();
+      scheduleSave();
+    };
+    ["input", "change", "keyup", "blur"].forEach(function (ev) { inp.addEventListener(ev, onChange); });
+    return inp;
+  }
+  function renderMoney() {
+    var box = document.getElementById("money");
+    box.textContent = "";
+
+    var cur = document.createElement("div");
+    cur.className = "cur";
+    var lab = document.createElement("label");
+    lab.htmlFor = "curInput";
+    lab.textContent = "العملة";
+    var ci = document.createElement("input");
+    ci.type = "text";
+    ci.id = "curInput";
+    ci.value = state.currency;
+    ci.addEventListener("input", function () {
+      state.currency = ci.value;
+      updateMoney();
+      scheduleSave();
+    });
+    cur.appendChild(lab);
+    cur.appendChild(ci);
+    box.appendChild(cur);
+
+    var stats = document.createElement("div");
+    stats.className = "stats";
+    [["wIn", "دخل الأسبوع"], ["wOut", "مصروف الأسبوع"], ["wBal", "رصيد الأسبوع"]].forEach(function (s) {
+      var c = document.createElement("div");
+      c.className = "stat";
+      var l = document.createElement("div");
+      l.className = "sl";
+      l.textContent = s[1];
+      var v = document.createElement("div");
+      v.className = "sv";
+      v.id = s[0];
+      c.appendChild(l);
+      c.appendChild(v);
+      stats.appendChild(c);
+    });
+    box.appendChild(stats);
+
+    var panel = document.createElement("div");
+    panel.className = "panel scroll";
+    var t = document.createElement("table");
+    t.className = "money";
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    ["اليوم", "ما كسبته", "ما صرفته", "الرصيد"].forEach(function (x) {
+      var th = document.createElement("th");
+      th.textContent = x;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    t.appendChild(thead);
+
+    var tb = document.createElement("tbody");
+    DAYS.forEach(function (name, d) {
+      var tr = document.createElement("tr");
+      var tdn = document.createElement("td");
+      tdn.className = "dname" + (d === TODAY ? " is-today" : "");
+      tdn.textContent = name;
+      tr.appendChild(tdn);
+      ["in", "out"].forEach(function (k) {
+        var td = document.createElement("td");
+        if (d === TODAY) td.className = "is-today";
+        td.appendChild(moneyInput(d, k));
+        tr.appendChild(td);
+      });
+      var tdb = document.createElement("td");
+      tdb.className = "bal" + (d === TODAY ? " is-today" : "");
+      tdb.id = "bal-" + d;
+      tr.appendChild(tdb);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+
+    var tf = document.createElement("tfoot");
+    var fr = document.createElement("tr");
+    [["", "مجموع الأسبوع"], ["tIn", ""], ["tOut", ""], ["tBal", ""]].forEach(function (x) {
+      var td = document.createElement("td");
+      if (x[0]) td.id = x[0]; else td.textContent = x[1];
+      fr.appendChild(td);
+    });
+    tf.appendChild(fr);
+    t.appendChild(tf);
+    panel.appendChild(t);
+    box.appendChild(panel);
+
+    var act = document.createElement("div");
+    act.className = "hist-actions";
+    var sv = document.createElement("button");
+    sv.type = "button";
+    sv.className = "btn";
+    var svLabel = "حفظ نتيجة الأسبوع وبدء أسبوع جديد";
+    sv.textContent = svLabel;
+    var armed = false, armTimer = null;
+    sv.addEventListener("click", function () {
+      if (!armed) {
+        armed = true;
+        sv.textContent = "اضغط مرة أخرى للتأكيد (ستُصفَّر أرقام هذا الأسبوع)";
+        armTimer = setTimeout(function () { armed = false; sv.textContent = svLabel; }, 5000);
+        return;
+      }
+      clearTimeout(armTimer);
+      closeWeek();
+    });
+    act.appendChild(sv);
+    box.appendChild(act);
+
+    if (state.history.length) {
+      var ht = document.createElement("div");
+      ht.className = "hist-title";
+      ht.textContent = "نتائج الأسابيع السابقة";
+      box.appendChild(ht);
+      var hp = document.createElement("div");
+      hp.className = "panel scroll";
+      var tbl = document.createElement("table");
+      tbl.className = "money hist";
+      var hh = document.createElement("thead");
+      var hrow = document.createElement("tr");
+      ["الأسبوع", "دخل", "مصروف", "الصافي", ""].forEach(function (x) {
+        var th = document.createElement("th");
+        th.textContent = x;
+        hrow.appendChild(th);
+      });
+      hh.appendChild(hrow);
+      tbl.appendChild(hh);
+      var hb = document.createElement("tbody");
+      state.history.map(function (h, i) { return i; }).reverse().forEach(function (i) {
+        var h = state.history[i];
+        var tr = document.createElement("tr");
+        var c0 = document.createElement("td");
+        c0.className = "hd";
+        c0.textContent = histLabel(h.date);
+        tr.appendChild(c0);
+        [num(h.inc), num(h.out), num(h.net)].forEach(function (v, j) {
+          var td = document.createElement("td");
+          td.textContent = fmt(v);
+          if (j === 2) { td.style.fontWeight = "700"; if (v < 0) td.classList.add("neg"); }
+          tr.appendChild(td);
+        });
+        var c4 = document.createElement("td");
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "hdel";
+        del.textContent = "×";
+        del.setAttribute("aria-label", "حذف نتيجة هذا الأسبوع");
+        del.addEventListener("click", function () {
+          state.history.splice(i, 1);
+          renderMoney();
+          scheduleSave();
+        });
+        c4.appendChild(del);
+        tr.appendChild(c4);
+        hb.appendChild(tr);
+      });
+      tbl.appendChild(hb);
+      hp.appendChild(tbl);
+      box.appendChild(hp);
+    }
+    updateMoney();
+  }
+
+  document.getElementById("banner").addEventListener("click", function () {
+    document.getElementById("tab-money").click();
+  });
+
+  function renderAll() { renderChips(); renderDay(); renderWeek(); renderHabits(); renderMoney(); }
+
+  // tabs
+  var tabs = document.querySelectorAll(".tabs button");
+  tabs.forEach(function (b) {
+    b.addEventListener("click", function () {
+      var v = b.getAttribute("data-view");
+      tabs.forEach(function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+      ["day", "week", "habits", "money"].forEach(function (n) {
+        document.getElementById("view-" + n).hidden = n !== v;
+      });
+    });
+  });
+
+  (function () {
+    var rb = document.getElementById("resetBtn"), label = rb.textContent, armed = false, t = null;
+    rb.addEventListener("click", function () {
+      if (!armed) {
+        armed = true;
+        rb.textContent = "اضغط مرة أخرى للتأكيد (تُمسح كل علامات وأوقات العادات)";
+        t = setTimeout(function () { armed = false; rb.textContent = label; }, 5000);
+        return;
+      }
+      clearTimeout(t); armed = false; rb.textContent = label;
+      state.habits = {}; state.htimes = {}; state.applied = [];
+      renderHabits(); refreshSchedule();
+      scheduleSave();
+      var m = document.getElementById("smsg");
+      m.textContent = "تمت إعادة تعيين العادات: مُسحت العلامات والأوقات وما ظهر في الجدول (بقيت أسماء العادات)";
+      m.className = "save-msg"; m.hidden = false;
+      clearTimeout(window.__smsgT); window.__smsgT = setTimeout(function () { m.hidden = true; }, 9000);
+    });
+  })();
+
+  document.getElementById("saveBtn").addEventListener("click", function () {
+    clearTimeout(saveTimer);
+    var res = applyHabits();
+    var m = document.getElementById("smsg");
+    if (res.missing.length) {
+      m.textContent = "لم تنتقل إلى الجدول (اختر لها وقتاً): " + res.missing.join("، ") + (res.count ? " — وانتقلت " + res.count + " من العادات الأخرى" : "");
+      m.className = "save-msg warn";
+    } else if (res.count) {
+      m.textContent = "تم الحفظ، وظهرت " + res.count + " من العادات في «اليوم» و«الأسبوع»";
+      m.className = "save-msg";
+    } else {
+      m.textContent = "تم الحفظ. لا توجد عادة لها وقت ويوم محدّدان لتظهر في الجدول";
+      m.className = "save-msg warn";
+    }
+    m.hidden = false;
+    clearTimeout(window.__smsgT);
+    window.__smsgT = setTimeout(function () { m.hidden = true; }, 9000);
+    lsWrite();
+    setStatus("جارٍ الحفظ…");
+    flush();
+  });
+
+
+  // standalone app: never lose the last edit, keep storage durable, work offline
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { try { syncHabitsFromDom(); } catch (e) {} lsWrite(); } });
+  window.addEventListener("pagehide", function () { lsWrite(); });
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+
+  var now = new Date();
+  var line = DAYS[TODAY];
+  try {
+    line += "، " + now.toLocaleDateString("ar-DZ-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+  } catch (e) {}
+  document.getElementById("todayLine").textContent = "اليوم: " + line;
+
+  // first paint with local data or defaults, then upgrade from the account store
+  var local = lsRead();
+  if (local) state = normalize(local);
+  migrate();
+  renderAll();
+
+  (async function () {
+    var wrapEl = document.querySelector(".wrap");
+    var done = false;
+    function finish(msg) { done = true; clearTimeout(giveUp); wrapEl.classList.remove("loading"); if (msg) setStatus(msg); }
+    var giveUp = setTimeout(function () { if (!done) finish("تعذّر الاتصال بحسابك، العمل على هذا الجهاز فقط"); }, 10000);
+    wrapEl.classList.add("loading");
+    setStatus("جارٍ التحميل…");
+    try {
+      if (!window.claude || !window.claude.use) { finish("محفوظ على هذا الجهاز"); return; }
+      var user = await window.claude.use("user");
+      var db = await window.claude.use("db");
+      if (done) return;
+      if (!user || !db) { finish("محفوظ على هذا الجهاز"); return; }
+      var id = await user.id();
+      if (done) return;
+      if (!id) { finish("محفوظ على هذا الجهاز"); return; }
+      var r = db.doc("data/users/" + id + "/planner");
+      var snap = await r.get();
+      if (done) return; // gave up already: the account is never touched from this view
+      if (snap.exists) {
+        state = normalize(snap.data());
+        var cleaned = migrate();
+        renderAll();
+        ref = r;
+        if (cleaned) scheduleSave();
+      } else {
+        ref = r;
+        if (local) scheduleSave();
+      }
+      finish("محفوظ في حسابك");
+    } catch (e) {
+      ref = null;
+      finish("محفوظ على هذا الجهاز");
+    }
+  })();
+})();
+</script>
+
+</body></html>
