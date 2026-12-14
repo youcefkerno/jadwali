@@ -1,0 +1,2 @@
+# jadwali
+Weekly planner app
